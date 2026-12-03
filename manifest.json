@@ -1,5 +1,5 @@
 {
- "v": 1,
+ "v": 2,
  "note": "v1 = content already inside APK v5; bump v to push new files",
  "files": {
   "summ.json": {
