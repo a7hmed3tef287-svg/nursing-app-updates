@@ -1,9 +1,9 @@
 {
- "v": 6,
- "note": "v6 = short summaries (Physiology, MedTerm)",
+ "v": 7,
+ "note": "v7 = short summaries (Physiology, MedTerm, English)",
  "files": {
   "summ.json": {
-   "sha256": "2edd609539e182db3e23f82b827453d43c4c50a97c2f7b93a526dfdc4e43efe9"
+   "sha256": "df18df3391fd9d5210ac5335b0419da49f9e3ec78322b156f42012945163ecf8"
   }
  }
 }
