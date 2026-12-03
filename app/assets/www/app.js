@@ -10,7 +10,7 @@ function days(d){var t=new Date(d+'T09:00:00'),n=new Date();n.setHours(0,0,0,0);
 function setTitle(t,back){document.body.classList.remove('dark');$('title').textContent=t;$('back').style.display=back?'block':'none'}
 var curTab='home';
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){stack=[];closeSheet();go(b.dataset.t)}});
-function go(t){curTab=t;document.querySelectorAll('nav button').forEach(function(b){b.className=b.dataset.t==t?'on':''});({home:home,dict:dict,saved:function(){savedView()},conn:function(){connView()},mix:function(){startQuiz(null)}})[t]()}
+function go(t){curTab=t;document.querySelectorAll('nav button').forEach(function(b){b.className=b.dataset.t==t?'on':''});({home:home,subjects:subjectsView,search:searchView,dict:dict,saved:function(){savedView()},settings:settingsView,conn:function(){connView()},mix:function(){startQuiz(null)}})[t]()}
 $('back').onclick=function(){window.__back()};
 window.__back=function(){if($('sheet').style.display=='block'){closeSheet();return true}if(stack.length){var f=stack.pop();f();return true}if(curTab!='home'){go('home');return true}return false};
 /* v4 art: original vector icons */
@@ -34,25 +34,28 @@ var seen=LS.get('seen',{});
 function seenCount(){return Object.keys(seen).length}
 function ringSvg(p){var r=40,c=2*Math.PI*r;return '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="'+r+'" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9"/><circle cx="48" cy="48" r="'+r+'" fill="none" stroke="#3be6a0" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(c*p/100).toFixed(1)+' '+c.toFixed(1)+'"/></svg>'}
 function home(){
-  setTitle('مذاكرة التمريض');stack=[];document.body.classList.add('dark');
+  setTitle('Medical Study');stack=[];document.body.classList.add('dark');
   var tot=totalCh(),sn=seenCount(),pc=tot?Math.min(100,Math.round(sn/tot*100)):0;
   var lastv=LS.get('last',null),lastH='';
   if(lastv&&SUMM[lastv.id]&&SUMM[lastv.id].chapters[lastv.ci]){var lc=SUMM[lastv.id].chapters[lastv.ci];lastH='<div class="glass last" onclick="summCh(\''+lastv.id+'\','+lastv.ci+',\''+lastv.lang+'\')">'+ICO(lastv.id)+'<div style="flex:1"><small>آخر ما ذاكرته</small><b dir="auto">'+esc(lc.en_title)+'</b><small>'+esc(meta(lastv.id).ar)+'</small></div><span class="ch" style="width:30px;height:30px;border-radius:50%;background:#2c4fd0;display:flex;align-items:center;justify-content:center"><i class="ic i-back" style="width:14px;height:14px;background-color:#fff"></i></span></div>'}
   var list=META.slice().sort(function(a,b){return a.date<b.date?-1:1});
   var nxt=list.filter(function(m){return days(m.date)>=0})[0]||list[0];
-  var h='<div class="hero"><img class="heroart" alt="" src="art/hero.png" onerror="this.remove()"><div class="hrow"><div class="tt"><b>Nursing Study</b><span>Learn . Revise . Excel</span></div><div class="ring">'+ringSvg(pc)+'<div class="pc">'+pc+'%<small>تقدمك</small></div></div></div>'+
+  var h='<div class="hero"><img class="heroart" alt="" src="art/hero.png" onerror="this.remove()"><div class="hrow"><div class="tt"><b>Medical Study</b><span>Learn · Revise · Excel</span></div><div class="ring">'+ringSvg(pc)+'<div class="pc">'+pc+'%<small>تقدمك</small></div></div></div>'+
   '<div class="glass"><h4>وصول سريع</h4><div class="qa">'+
-  '<button onclick="document.getElementById(\'sl\').scrollIntoView({behavior:\'smooth\'})"><i class="ic i-book"></i>المواد</button>'+
-  '<button onclick="startQuiz(\''+nxt.id+'\')"><i class="ic i-pencil"></i>اختبار</button>'+
-  '<button onclick="go(\'dict\')"><i class="ic i-dict"></i>الترجمة</button>'+
-  '<button onclick="go(\'saved\')"><i class="ic i-star"></i>كلماتي</button></div></div>'+lastH+'</div>'+
+  '<button onclick="document.getElementById(\'sl\').scrollIntoView({behavior:\'smooth\'})"><i class="ic i-book"></i>المواد والشرح</button>'+
+  '<button onclick="connView()"><i class="ic i-link"></i>الربط بين المواد</button>'+
+  '<button onclick="startQuiz(\''+nxt.id+'\')"><i class="ic i-pencil"></i>اختبار المادة</button>'+
+  '<button onclick="go(\'dict\')"><i class="ic i-dict"></i>الترجمة الطبية</button>'+
+  '<button onclick="go(\'saved\')"><i class="ic i-star"></i>المصطلحات المحفوظة</button>'+
+  '<button onclick="startQuiz(null)"><i class="ic i-trophy"></i>اختبار شامل</button></div></div>'+lastH+'</div>'+
   '<div class="sub-h" id="sl">المواد (بترتيب الامتحانات)</div><div class="slist">';
   list.forEach(function(m){var d=days(m.date),nc=(SUMM[m.id]||{chapters:[]}).chapters.length,nq=(QUIZ[m.id]||[]).length,bg=BG[m.id]||['#eee','#ddd'];
     h+='<div class="sc" style="--c:'+m.color+';--bg1:'+bg[0]+';--bg2:'+bg[1]+'" onclick="subject(\''+m.id+'\')"><div class="bd"><b>'+(d>0?d:(d==0?'اليوم':'تم'))+'</b><small>'+(d>0?'يوم':'')+'</small></div>'+ICO(m.id)+'<div class="t"><b>'+m.ar+'</b><small>'+m.en+'</small><small>'+nc+' chapters . '+nq+' questions</small></div><span class="ch"><i class="ic i-back" style="width:14px;height:14px;background-color:#fff"></i></span></div>'});
   h+='</div><button class="upd" onclick="checkUpd(true)"><i class="ic i-refresh"></i> البحث عن تحديثات</button><button class="upd" onclick="aboutView()"><i class="ic i-cube"></i> مصادر النماذج ثلاثية الأبعاد</button>';
   $('main').innerHTML=h;window.scrollTo(0,0)}
-function subject(id){
-  var m=meta(id);setTitle(m.ar,true);stack=[home];
+function subjectsView(){setTitle('المواد الدراسية');stack=[];document.body.classList.add('dark');var list=META.slice().sort(function(a,b){return a.date<b.date?-1:1});var h='<div class="wrap"><div class="hero2">'+ICO('anatomy')+'<div><b>المواد الدراسية</b><small>اختر مادة لفتح ملخصاتها واختباراتها ومواردها</small></div></div>';list.forEach(function(m){var nc=(SUMM[m.id]||{chapters:[]}).chapters.length,nq=(QUIZ[m.id]||[]).length,bg=BG[m.id]||['#eee','#ddd'];h+='<div class="sc" style="--c:'+m.color+';--bg1:'+bg[0]+';--bg2:'+bg[1]+'" onclick="subject(\''+m.id+'\',\'subjects\')"><div class="bd"><b>'+nc+'</b><small>فصل</small></div>'+ICO(m.id)+'<div class="t"><b>'+esc(m.ar)+'</b><small>'+esc(m.en)+'</small><small>'+nq+' سؤال متاح</small></div><span class="ch"><i class="ic i-back" style="width:14px;height:14px;background-color:#fff"></i></span></div>'});$('main').innerHTML=h+'</div>';window.scrollTo(0,0)}
+function subject(id,returnView){
+  var m=meta(id);setTitle(m.ar,true);stack=[returnView=='subjects'?subjectsView:home];
   var q=QUIZ[id]||[],sc=score[id];
   var h='<div class="wrap" style="--c:'+m.color+'"><div class="hero2">'+ICO(id)+'<div><b dir="ltr">'+m.en+'</b><small>الامتحان: '+m.date+' (باقي '+days(m.date)+' يوم)</small></div></div><div class="grid">'+
   (SUMM[id]?'<button class="btn" style="background:#00897b" onclick="summList(\''+id+'\')"><i class="ic i-book"></i> الفصول والشرح المبسط<br><small>ملخص + رسومات + اختبار لكل فصل</small></button>':'')+
@@ -117,6 +120,12 @@ function showWord(t){t=t.replace(/\s+/g,' ').trim();curW=t;var multi=t.indexOf('
   if(!off||multi)online(t,function(r){if(curW!=t)return;if(r){$('ar').textContent=r;$('src').textContent='ترجمة تلقائية (أونلاين) - ممكن تكون مش دقيقة 100%'}else if(!off){var parts=t.split(' ').map(function(w){return look(w)||'?'});$('ar').textContent=multi?parts.join(' • '):'مفيش ترجمة (محتاج إنترنت)';$('src').textContent=multi?'ترجمة كلمة بكلمة (بدون إنترنت)':''}})}
 function closeSheet(){$('sheet').style.display='none';clearSel();selA=null}
 function saveW(){var t=curW,a=$('ar').textContent;saved[t.toLowerCase()]={en:t,ar:a,s:curSub,c:curCh};LS.set('saved',saved);$('src').innerHTML='<i class="ic i-check"></i> اتحفظت في كلماتي'}
+
+function searchView(){setTitle('بحث');stack=[];$('main').innerHTML='<div class="wrap"><input class="input-search" id="appq" type="search" placeholder="ابحث في المواد والفصول والمصطلحات" oninput="searchRun()"><div class="search-hint">بحث محلي في بيانات التطبيق — يعمل دون اتصال</div><div id="appresults"></div></div>';setTimeout(function(){if($('appq'))$('appq').focus()},80)}
+function searchRun(){var q=$('appq').value.trim().toLowerCase(),h='',n=0;if(!q){$('appresults').innerHTML='';return}META.forEach(function(m){if((m.ar+' '+m.en).toLowerCase().indexOf(q)>=0){h+='<div class="card" onclick="subject(\''+m.id+'\',\'search\')"><div class="t"><b>'+esc(m.ar)+' · '+esc(m.en)+'</b><small>مادة دراسية</small></div></div>';n++}var chs=(SUMM[m.id]||{}).chapters||[];chs.forEach(function(c,i){if(n<30&&(c.ar_title+' '+c.en_title).toLowerCase().indexOf(q)>=0){h+='<div class="card" onclick="summCh(\''+m.id+'\','+i+',\'ar\')"><div class="t"><b>'+esc(c.ar_title)+'</b><small>'+esc(m.en)+' · '+esc(c.en_title)+'</small></div></div>';n++}})});var wc=0;for(var k in GL){if(wc>=20||n>=40)break;if(k.toLowerCase().indexOf(q)>=0||String(GL[k]).toLowerCase().indexOf(q)>=0){h+='<div class="item"><b dir="ltr">'+esc(k)+'</b><span>'+esc(GL[k])+'</span></div>';wc++;n++}}$('appresults').innerHTML=h||'<div class="card"><div class="t"><b>لا توجد نتائج مطابقة</b><small>جرّب كلمة أخرى بالعربية أو الإنجليزية</small></div></div>'}
+function prefFont(v){document.body.classList.toggle('large-text',v=='large');LS.set('pref_font',v);settingsView()}
+function prefMotion(v){document.body.classList.toggle('reduce-motion',v=='reduced');LS.set('pref_motion',v);settingsView()}
+function settingsView(){setTitle('الإعدادات');stack=[];var f=LS.get('pref_font','normal'),m=LS.get('pref_motion','full');document.body.classList.toggle('large-text',f=='large');document.body.classList.toggle('reduce-motion',m=='reduced');$('main').innerHTML='<div class="wrap"><div class="hero2">'+ICO('stats')+'<div><b>إعدادات الدراسة</b><small>تفضيلات عرض تُحفظ على هذا الجهاز</small></div></div><div class="card" style="display:block"><div class="pref-title">حجم خط الشرح</div><div class="pref-row"><button class="'+(f=='normal'?'on':'')+'" onclick="prefFont(\'normal\')">عادي</button><button class="'+(f=='large'?'on':'')+'" onclick="prefFont(\'large\')">كبير</button></div><div class="pref-title">الحركة والانتقالات</div><div class="pref-row"><button class="'+(m=='full'?'on':'')+'" onclick="prefMotion(\'full\')">مفعّلة</button><button class="'+(m=='reduced'?'on':'')+'" onclick="prefMotion(\'reduced\')">تقليل الحركة</button></div></div><div class="card" style="display:block"><b>Medical Study</b><div class="sline">الإعدادات لا تمسح تقدمك أو كلماتك المحفوظة أو بيانات المواد.</div></div></div>'}
 function dict(){setTitle('ترجمة');stack=[];
   $('main').innerHTML='<div class="wrap"><input class="s" id="q" placeholder="اكتب كلمة أو جملة إنجليزي..." oninput="dq()"><div id="res"></div></div>'}
 var dt;function dq(){clearTimeout(dt);var v=$('q').value.trim(),r=$('res');if(!v){r.innerHTML='';return}
