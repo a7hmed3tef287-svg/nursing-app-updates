@@ -1,9 +1,9 @@
 {
- "v": 4,
- "note": "v1 = content already inside APK v5; bump v to push new files",
+ "v": 5,
+ "note": "v5 = short summaries (Physiology)",
  "files": {
   "summ.json": {
-   "sha256": "6972368d162b7ae7ff70da10809f46bcebcc761653901a0aed58c7271e097b56"
+   "sha256": "45dc9fc775ad5ec74f467b1d6875f44bbbbe92f0b89a692e573f2c4403a90054"
   }
  }
 }
