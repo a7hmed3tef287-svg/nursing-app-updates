@@ -1,10 +1,16 @@
 {
- "v": 12,
- "note": "v12 = same content, now signed",
+ "v": 13,
+ "note": "v13 = PDF viewer text fix (code update)",
  "files": {
   "summ.json": {
    "sha256": "6bd0eaa91b141e5670411458fefa9a0a496d5a433354438a9ab7f68a6538b102"
   }
  },
- "sig": "Pas1+fMenKFHdxUfrpQE5Vk3attqVLLurhE7nPeIrEbJ9VZrRl0UCgWUfyASsxh3kdpQFiULAd+hGWB6uuWiDw=="
+ "code": {
+  "v": 13,
+  "base": 10,
+  "file": "code.json",
+  "sha256": "41235f055598b4a6d74aa7dfc4fe005133cb933182653b374cb4ac6c73e4b1e7"
+ },
+ "sig": "WIsd8JdHrB3FomxaVnop6zJDH/Frljqx31p8W1M8WDNKawKY9l4XTFNZAMI2k3KkLtfoyx5eXNU7t+eyyqTTdA=="
 }
