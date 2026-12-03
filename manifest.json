@@ -1,9 +1,9 @@
 {
- "v": 10,
- "note": "v10 = short summaries (all but Stats)",
+ "v": 11,
+ "note": "v11 = short summaries (all subjects)",
  "files": {
   "summ.json": {
-   "sha256": "d0197fe9abb3fac7b4e7543ac2bd526f11eba16621c315cc189295f02339cf02"
+   "sha256": "6bd0eaa91b141e5670411458fefa9a0a496d5a433354438a9ab7f68a6538b102"
   }
  }
 }
