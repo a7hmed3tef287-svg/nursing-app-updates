@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>تشريح ثلاثي الأبعاد</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 50% 30%,#2b3550,#141a2b 75%);color:#fff;font-family:sans-serif;overflow:hidden;height:100vh}
+#cv{position:fixed;inset:0}
+.top{position:fixed;top:0;left:0;right:0;z-index:10;padding:10px 12px;background:linear-gradient(180deg,rgba(10,14,25,.85),rgba(10,14,25,0));display:flex;flex-direction:column;gap:8px}
+.sys{display:flex;gap:8px}
+.sys button{flex:1;border:0;border-radius:14px;padding:11px 4px;font-size:14px;font-weight:bold;color:#fff;background:rgba(255,255,255,.12);box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .1s}
+.sys button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.sys button.on{background:#1e88e5}
+#q{width:100%;padding:11px;border:2px solid rgba(255,255,255,.25);border-radius:14px;font-size:15px;background:rgba(0,0,0,.35);color:#fff}
+#q::placeholder{color:#9aa4b8}
+#res{position:fixed;top:112px;left:12px;right:12px;max-height:38vh;overflow:auto;z-index:11;background:rgba(16,22,38,.95);border-radius:14px;display:none}
+#res div{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;direction:ltr;text-align:left}
+#lbl{position:fixed;left:12px;right:12px;bottom:64px;z-index:12;background:rgba(255,255,255,.97);color:#222;border-radius:18px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+#lbl b{display:block;font-size:20px;direction:ltr;text-align:left;color:#1e88e5}
+#lbl .ar{font-size:17px;margin-top:4px}
+#lbl small{color:#777;display:block;margin-top:6px}
+#load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,14,25,.9);gap:14px}
+.spin{width:46px;height:46px;border:5px solid rgba(255,255,255,.15);border-top-color:#1e88e5;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#bar{width:200px;height:8px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#43a047}
+.hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;color:#8f9ab0;font-size:12px;z-index:5}
+#err{display:none;position:fixed;inset:0;z-index:30;background:#141a2b;padding:30px;text-align:center}
+#cred{position:fixed;bottom:30px;left:0;right:0;text-align:center;color:#5f6b84;font-size:10px;z-index:5;padding:0 20px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head><body>
+<canvas id="cv"></canvas>
+<div class="top">
+  <div class="sys">
+    <button data-m="skeleton" class="on">🦴 الهيكل العظمي</button>
+    <button data-m="muscles">💪 العضلات</button>
+    <button data-m="organs">🫀 الأعضاء</button>
+  </div>
+  <input id="q" dir="ltr" placeholder="ابحث عن عضو بالإنجليزي... e.g. heart, femur">
+</div>
+<div id="res"></div>
+<div id="lbl"></div>
+<div id="load"><div class="spin"></div><div id="pct">جاري التحميل...</div><div id="bar"><i></i></div></div>
+<div id="err"><h2>المتصفح مش بيدعم 3D</h2><p>جرب تحدث التطبيق أو تفتح من جهاز تاني.</p></div>
+<div class="hint">اسحب للف • قرّب بأصابعك • اضغط على أي جزء لمعرفة اسمه</div>
+<div id="cred">3D models: Z-Anatomy (CC BY-SA 4.0) • data from BodyParts3D, DBCLS (CC BY-SA 2.1 JP) • viewer: three.js (MIT) + anatomi-simulatoru (MIT)</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:document.getElementById('cv'),antialias:true,alpha:true})}
+catch(e){document.getElementById('err').style.display='block';document.getElementById('load').style.display='none';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.01,1000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=.2;controls.maxDistance=30;
+scene.add(new THREE.HemisphereLight(0xffffff,0x334466,1.15));
+const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(3,6,4);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0x99bbff,.5);dl2.position.set(-4,-2,-3);scene.add(dl2);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const loader=new GLTFLoader();
+let cur=null,curName='',nodes=[],selObj=null,GL=null;
+const $=i=>document.getElementById(i);
+const MODELS={skeleton:{f:'models/skeleton.glb',ar:'الهيكل العظمي'},muscles:{f:'models/muscles.glb',ar:'العضلات'},organs:{f:'models/organs.glb',ar:'الأعضاء الداخلية'}};
+function cleanName(n){let side='';const m=n.match(/[._ ]([lr])$/i);if(m){side=m[1].toLowerCase()=='l'?' (left)':' (right)';n=n.slice(0,n.length-m[0].length)}
+  return n.replace(/[._]/g,' ').replace(/\s+/g,' ').trim()+side}
+function frame(obj){const box=new THREE.Box3().setFromObject(obj);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3());
+  const d=Math.max(s.x,s.y,s.z);controls.target.copy(c);
+  camera.position.set(c.x+d*.55,c.y+d*.15,c.z+d*1.35);camera.near=d/200;camera.far=d*20;camera.updateProjectionMatrix();controls.update()}
+function disposeObj(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{for(const k in m)if(m[k]&&m[k].isTexture)m[k].dispose();m.dispose()})}})}
+function loadModel(key){$('load').style.display='flex';$('pct').textContent='جاري تحميل '+MODELS[key].ar+'...';$('bar').firstElementChild.style.width='0%';
+  if(cur){scene.remove(cur);disposeObj(cur);cur=null}
+  nodes=[];selObj=null;$('lbl').style.display='none';$('res').style.display='none';$('q').value='';curName=key;
+  loader.load(MODELS[key].f,g=>{cur=g.scene;
+    const json=g.parser.json,assoc=g.parser.associations;
+    cur.traverse(o=>{if(o.isMesh){let nm=o.name||'';
+      const a=assoc.get(o);if(a&&a.nodes!==undefined&&json.nodes[a.nodes]&&json.nodes[a.nodes].name)nm=json.nodes[a.nodes].name;
+      if(nm)o.userData.orig=nm;
+      if(o.material){o.material.side=THREE.DoubleSide}}});
+    scene.add(cur);frame(cur);
+    nodes=[];const seen={};
+    cur.traverse(o=>{if(o.isMesh&&o.userData.orig){const c=cleanName(o.userData.orig);const k=c.toLowerCase();if(!seen[k]){seen[k]=1;nodes.push({n:c,obj:o})}}});
+    nodes.sort((a,b)=>a.n.localeCompare(b.n));
+    $('load').style.display='none'},
+    ev=>{if(ev.total){const p=Math.round(ev.loaded/ev.total*100);$('bar').firstElementChild.style.width=p+'%';$('pct').textContent='جاري تحميل '+MODELS[key].ar+'... '+p+'%'}},
+    err=>{$('pct').textContent='حصل خطأ في التحميل. جرب تاني.'})}
+document.querySelectorAll('.sys button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sys button').forEach(x=>x.classList.remove('on'));b.classList.add('on');loadModel(b.dataset.m)});
+/* tap to identify */
+const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let downX=0,downY=0,downT=0;
+renderer.domElement.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downT=Date.now()});
+renderer.domElement.addEventListener('pointerup',e=>{if(Date.now()-downT>350||Math.hypot(e.clientX-downX,e.clientY-downY)>8)return;
+  if(!cur)return;pt.x=(e.clientX/innerWidth)*2-1;pt.y=-(e.clientY/innerHeight)*2+1;
+  ray.setFromCamera(pt,camera);const hits=ray.intersectObjects(cur.children,true);
+  for(const h of hits){let o=h.object;while(o&&!o.userData.orig)o=o.parent;
+    if(o&&o.userData.orig){select(o.userData.orig,o);return}}});
+function normMat(o,v){o.traverse(c=>{if(c.isMesh&&c.material&&c.material.emissive){if(!c.userData.e0)c.userData.e0=c.material.emissive.getHex();c.material.emissive.setHex(v)}})}
+function select(name,obj){if(selObj)normMat(selObj,selObj.userData.e0h||0);
+  selObj=obj;obj.userData.e0h=0;normMat(obj,0x334455);
+  const c=cleanName(name);showLabel(c)}
+async function trWord(w){if(!GL){try{GL=await (await fetch('/data/gloss.json')).json()}catch(e){GL={}}}
+  const parts=w.toLowerCase().replace(/[()]/g,'').split(/[^a-z]+/).filter(x=>x);
+  const out=parts.map(p=>GL[p]||null);return out.some(x=>x)?parts.map((p,i)=>out[i]||p).join(' '):''}
+function showLabel(c){const l=$('lbl');l.style.display='block';
+  l.innerHTML='<b>'+c.replace(/</g,'&lt;')+'</b><div class="ar" id="lar">...</div><small>اضغط في أي مكان تاني لإخفاء الاسم</small>';
+  trWord(c).then(a=>{const e=$('lar');if(e)e.textContent=a||'(مفيش ترجمة في القاموس للاسم ده)'})}
+renderer.domElement.addEventListener('pointerdown',()=>{const l=$('lbl');if(l.style.display=='block')setTimeout(()=>l.style.display='none',120)});
+/* search */
+$('q').addEventListener('input',()=>{const v=$('q').value.trim().toLowerCase();const r=$('res');
+  if(v.length<2){r.style.display='none';return}
+  const hits=nodes.filter(n=>n.n.toLowerCase().includes(v)).slice(0,30);
+  r.innerHTML=hits.map(n=>'<div data-n="'+n.n.replace(/"/g,'&quot;')+'">'+n.n+'</div>').join('')||'<div>لا نتائج</div>';
+  r.style.display='block';
+  r.querySelectorAll('div[data-n]').forEach(d=>d.onclick=()=>{const hit=nodes.find(n=>n.n==d.dataset.n);
+    r.style.display='none';$('q').value=hit.n;
+    if(hit.obj.userData.orig){select(hit.obj.userData.orig,hit.obj);focusObj(hit.obj)}})});
+function focusObj(o){const box=new THREE.Box3().setFromObject(o);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3()).length()||.5;
+  const start=camera.position.clone(),tg0=controls.target.clone();
+  const dir=start.clone().sub(tg0).normalize();
+  const end=c.clone().add(dir.multiplyScalar(Math.max(s*2.2,.4)));
+  const t0=performance.now();
+  (function anim(){const t=Math.min((performance.now()-t0)/500,1);const e=1-Math.pow(1-t,3);
+    camera.position.lerpVectors(start,end,e);controls.target.lerpVectors(tg0,c,e);controls.update();
+    if(t<1)requestAnimationFrame(anim)})()}
+loadModel('skeleton');
+(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)})();
+</script>
+</body></html>
