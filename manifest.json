@@ -1,9 +1,9 @@
 {
- "v": 3,
+ "v": 4,
  "note": "v1 = content already inside APK v5; bump v to push new files",
  "files": {
   "summ.json": {
-   "sha256": "e9a2db77fdb34c507034e4294a6c6bf2b288525ad3fe3cfc9554e532af1108a8"
+   "sha256": "6972368d162b7ae7ff70da10809f46bcebcc761653901a0aed58c7271e097b56"
   }
  }
 }
